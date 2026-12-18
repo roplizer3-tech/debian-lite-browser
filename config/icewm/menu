@@ -1,0 +1,5 @@
+prog "Falkon Browser" falkon falkon
+prog "Terminal" xterm xterm
+prog "Files" pcmanfm pcmanfm
+separator
+restart "Restart IceWM" restart icewm

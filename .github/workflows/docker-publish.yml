@@ -1,0 +1,72 @@
+name: Build, test and publish Debian Lite Browser
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-test-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ghcr.io/${{ github.repository_owner }}/debian-lite-browser:latest
+
+      - name: Smoke test image
+        run: |
+          set -euo pipefail
+          IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER}/debian-lite-browser:latest"
+          docker run -d --name astro-ci --memory=512m --cpus=1 \
+            -e VNC_USER=admin -e VNC_PW=citestpass \
+            -p 6080:6080 "$IMG"
+          trap 'docker logs astro-ci || true; docker rm -f astro-ci || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:6080/healthz >/dev/null; then break; fi
+            sleep 1
+            if [ "$i" = 60 ]; then echo "healthz timeout"; docker logs astro-ci; exit 1; fi
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6080/vnc.html)
+          test "$code" = "401"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -u admin:citestpass http://127.0.0.1:6080/vnc.html)
+          test "$code" = "200"
+          sleep 3
+          docker exec astro-ci bash -lc '
+            set -e
+            test -L /home/astro/.config
+            test "$(readlink -f /home/astro/.config)" = "/data/.config"
+            test -L /home/astro/Downloads
+            test "$(readlink -f /home/astro/Downloads)" = "/data/Downloads"
+            test -x /usr/bin/falkon
+            command -v websockify >/dev/null
+            pgrep -f Xtigervnc >/dev/null
+            pgrep -f websockify >/dev/null
+            pgrep -f icewm >/dev/null
+            pgrep -f "nginx: master" >/dev/null
+            ls /usr/share/novnc/vnc.html >/dev/null
+          '
+          docker exec astro-ci bash -lc 'echo persist_ok > /data/state/ci.txt'
+          docker exec astro-ci bash -lc 'test "$(cat /data/state/ci.txt)" = "persist_ok"'
+          echo "CI smoke test passed"
+
+      - name: Push image to GHCR
+        run: docker push ghcr.io/${GITHUB_REPOSITORY_OWNER}/debian-lite-browser:latest
