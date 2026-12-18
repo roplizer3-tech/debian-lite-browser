@@ -31,6 +31,8 @@ jobs:
           context: .
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/debian-lite-browser:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Smoke test image
         run: |
@@ -69,4 +71,17 @@ jobs:
           echo "CI smoke test passed"
 
       - name: Push image to GHCR
-        run: docker push ghcr.io/${GITHUB_REPOSITORY_OWNER}/debian-lite-browser:latest
+        run: |
+          set -u
+          IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER}/debian-lite-browser:latest"
+          for attempt in 1 2 3 4; do
+            echo "Push attempt ${attempt}/4 ..."
+            if docker push "$IMG"; then
+              echo "Image pushed: $IMG"
+              exit 0
+            fi
+            echo "Push attempt ${attempt} failed; retrying in 15s ..."
+            sleep 15
+          done
+          echo "All push attempts failed"
+          exit 1
