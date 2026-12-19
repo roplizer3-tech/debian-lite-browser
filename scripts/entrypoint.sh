@@ -82,6 +82,8 @@ chmod 640 /etc/nginx/.htpasswd
 log "noVNC Basic Auth user: $VNC_USER"
 
 # ---- TigerVNC X server (RFB on loopback only) ----
+mkdir -p /tmp/.X11-unix
+chmod 1777 /tmp/.X11-unix
 runuser -u astro -- env HOME=/home/astro XDG_RUNTIME_DIR=/tmp/runtime-astro \
     Xtigervnc :1 \
         -geometry "${VNC_GEOMETRY:-1280x720}" \
