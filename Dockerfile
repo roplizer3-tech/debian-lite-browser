@@ -9,11 +9,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     HOME=/home/astro \
     DISPLAY=:1 \
     XDG_RUNTIME_DIR=/tmp/runtime-astro \
-    QT_QPA_PLATFORM=xcb \
-    QT_X11_NO_MITSHM=1 \
     LIBGL_ALWAYS_SOFTWARE=1 \
-    QTWEBENGINE_DISABLE_SANDBOX=1 \
-    QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox --disable-gpu --disable-dev-shm-usage --disable-background-networking --disable-component-update --disable-sync --disable-translate --disable-features=TranslateUI,MediaRouter,OptimizationHints --renderer-process-limit=1 --num-raster-threads=1" \
+    MOZ_CRASHREPORTER_DISABLE=1 \
     AUTOSTART_BROWSER=1 \
     VNC_GEOMETRY=1280x720 \
     VNC_DEPTH=24 \
@@ -40,7 +37,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     novnc python3-websockify python3 \
     nginx-light \
     icewm xterm pcmanfm feh \
-    falkon \
+    firefox-esr \
     fonts-dejavu-core fonts-noto-core \
     locales \
     procps iproute2 \
@@ -75,6 +72,7 @@ RUN useradd -m -u 1000 -s /bin/bash astro \
 
 COPY config/nginx.conf /etc/nginx/nginx.conf
 COPY config/icewm/ /opt/astro/icewm/
+COPY config/firefox/user.js /opt/astro/firefox-user.js
 COPY web/start.html /opt/astro/start.html
 COPY web/wallpaper.png /opt/astro/wallpaper.png
 COPY scripts/ /opt/astro/

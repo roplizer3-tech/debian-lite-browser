@@ -6,7 +6,8 @@ log() { printf '[astro-lite] %s\n' "$*"; }
 # ---- Persistent layout (/data is mounted as a named CranL volume) ----
 mkdir -p /data/.config /data/.cache /data/.local /data/.icewm \
          /data/Downloads /data/Desktop /data/Documents /data/Pictures /data/state \
-         /data/workspace /data/.config/opencode /data/.local/state
+         /data/workspace /data/.config/opencode /data/.local/state \
+         /data/.mozilla/firefox/astro
 touch /data/.bash_history
 
 link_dir() {
@@ -28,7 +29,14 @@ link_dir /home/astro/Desktop   /data/Desktop
 link_dir /home/astro/Documents /data/Documents
 link_dir /home/astro/Pictures  /data/Pictures
 link_dir /home/astro/workspace /data/workspace
+link_dir /home/astro/.mozilla  /data/.mozilla
 ln -sfn /data/.bash_history /home/astro/.bash_history
+
+# Seed Firefox profile prefs once; browser data (bookmarks, history, cookies, logins)
+# lives in /data/.mozilla and persists across deploys.
+if [ ! -f /data/.mozilla/firefox/astro/user.js ] && [ -f /opt/astro/firefox-user.js ]; then
+    cp /opt/astro/firefox-user.js /data/.mozilla/firefox/astro/user.js
+fi
 
 # Seed IceWM menu once; user changes persist in /data/.icewm
 if [ ! -f /data/.icewm/menu ] && [ -f /opt/astro/icewm/menu ]; then

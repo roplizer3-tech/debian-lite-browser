@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER}/debian-lite-browser:latest"
-          docker run -d --name astro-ci --memory=512m --cpus=1 \
+          docker run -d --name astro-ci --memory=1024m --cpus=1 \
             -e VNC_USER=admin -e VNC_PW=citestpass \
             -e OPENCODE_PASSWORD=citestpass \
             -p 6080:6080 "$IMG"
@@ -67,7 +67,10 @@ jobs:
             test "$(readlink -f /home/astro/Downloads)" = "/data/Downloads"
             test -L /home/astro/workspace
             test "$(readlink -f /home/astro/workspace)" = "/data/workspace"
-            test -x /usr/bin/falkon
+            test -L /home/astro/.mozilla
+            test "$(readlink -f /home/astro/.mozilla)" = "/data/.mozilla"
+            test -f /data/.mozilla/firefox/astro/user.js
+            command -v firefox-esr >/dev/null
             command -v websockify >/dev/null
             command -v git >/dev/null
             command -v rg >/dev/null
@@ -81,6 +84,8 @@ jobs:
             pgrep -f icewm >/dev/null
             pgrep -f "nginx: master" >/dev/null
             pgrep -f "opencode serve" >/dev/null
+            for i in $(seq 1 40); do pgrep -f firefox-esr >/dev/null && break; sleep 0.5; done
+            pgrep -f firefox-esr >/dev/null
             ls /usr/share/novnc/vnc.html >/dev/null
             test "$(curl -s -o /dev/null -w "%{http_code}" -u opencode:citestpass http://127.0.0.1:4096/api/info)" = "200"
             test "$(curl -s -o /dev/null -w "%{http_code}" -u opencode:citestpass http://127.0.0.1:4096/)" = "200"
