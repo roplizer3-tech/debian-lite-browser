@@ -12,7 +12,9 @@ Ultra-lightweight **Debian 13 (trixie)** cloud desktop for CranL apps:
 
 ## Defaults
 
-- Resolution: `1280x720`, 16-bit color (`VNC_GEOMETRY`, `VNC_DEPTH`)
+- Resolution: `1280x720`, 24-bit color (`VNC_GEOMETRY`, `VNC_DEPTH` — 24-bit is required for QtWebEngine/Falkon pages to render)
+- Falkon starts maximized automatically (`wmctrl`) so the browser fills the desktop while the IceWM taskbar stays visible
+- A dark desktop wallpaper is applied at boot (`feh --bg-fill /opt/astro/wallpaper.png`)
 - Port: `6080` (public noVNC), internal RFB `127.0.0.1:5901`, WebSocket `127.0.0.1:6081`, OpenCode `127.0.0.1:4096`
 - User inside container: `astro` (uid 1000)
 - Health check: `GET /healthz` (no auth) -> `200 ok`
@@ -25,7 +27,7 @@ Ultra-lightweight **Debian 13 (trixie)** cloud desktop for CranL apps:
 | `VNC_USER` | `admin` | Basic Auth username for noVNC |
 | `VNC_PW` | generated & logged if unset | Basic Auth password (set this on CranL) |
 | `VNC_GEOMETRY` | `1280x720` | Desktop resolution |
-| `VNC_DEPTH` | `16` | VNC color depth (16 = faster) |
+| `VNC_DEPTH` | `24` | VNC color depth (**must stay 24**; 16 makes Falkon pages black) |
 | `AUTOSTART_BROWSER` | `1` | Launch Falkon on session start |
 | `OPENCODE_SERVE` | `1` | Start `opencode serve` on localhost at boot |
 | `OPENCODE_PORT` | `4096` | OpenCode server port (loopback only) |

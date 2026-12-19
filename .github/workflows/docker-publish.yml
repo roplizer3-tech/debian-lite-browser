@@ -71,6 +71,7 @@ jobs:
             command -v websockify >/dev/null
             command -v git >/dev/null
             command -v rg >/dev/null
+            command -v wmctrl >/dev/null
             opencode --version
             test -x /usr/local/bin/opencode
             test -f /data/.config/opencode/opencode.json

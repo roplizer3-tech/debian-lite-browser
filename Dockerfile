@@ -16,7 +16,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox --disable-gpu --disable-dev-shm-usage --disable-background-networking --disable-component-update --disable-sync --disable-translate --disable-features=TranslateUI,MediaRouter,OptimizationHints --renderer-process-limit=1 --num-raster-threads=1" \
     AUTOSTART_BROWSER=1 \
     VNC_GEOMETRY=1280x720 \
-    VNC_DEPTH=16 \
+    VNC_DEPTH=24 \
     OPENCODE_SERVE=1 \
     OPENCODE_PORT=4096 \
     OPENCODE_SERVER_URL=http://127.0.0.1:4096 \
@@ -44,7 +44,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-dejavu-core fonts-noto-core \
     locales \
     procps iproute2 \
-    git ripgrep less nano unzip openssh-client \
+    git ripgrep less nano unzip openssh-client wmctrl \
     && sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/; s/^# *ar_EG.UTF-8 UTF-8/ar_EG.UTF-8 UTF-8/' /etc/locale.gen \
     && locale-gen \
     && apt-get clean \
@@ -76,6 +76,7 @@ RUN useradd -m -u 1000 -s /bin/bash astro \
 COPY config/nginx.conf /etc/nginx/nginx.conf
 COPY config/icewm/ /opt/astro/icewm/
 COPY web/start.html /opt/astro/start.html
+COPY web/wallpaper.png /opt/astro/wallpaper.png
 COPY scripts/ /opt/astro/
 RUN chmod +x /opt/astro/entrypoint.sh /opt/astro/session.sh /opt/astro/start-browser.sh /opt/astro/opencode-tui.sh
 
