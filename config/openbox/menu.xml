@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Openbox 3">
+    <item label="Firefox">
+      <action name="Execute"><command>firefox-esr</command></action>
+    </item>
+    <item label="OpenCode Web">
+      <action name="Execute"><command>firefox-esr http://127.0.0.1:4096</command></action>
+    </item>
+    <item label="OpenCode (Terminal)">
+      <action name="Execute"><command>lxterminal -e /opt/astro/opencode-tui.sh</command></action>
+    </item>
+    <item label="OpenCode Mobile Pair (QR)">
+      <action name="Execute"><command>xterm -fa DejaVuSansMono -fs 10 -geometry 100x36 -e /opt/astro/opencode-pair.sh</command></action>
+    </item>
+    <separator />
+    <item label="Terminal">
+      <action name="Execute"><command>lxterminal</command></action>
+    </item>
+    <item label="Files">
+      <action name="Execute"><command>pcmanfm</command></action>
+    </item>
+    <item label="Application Launcher">
+      <action name="Execute"><command>rofi -show drun -theme-str 'window { width: 40%; }'</command></action>
+    </item>
+    <separator />
+    <item label="Restart Openbox">
+      <action name="Restart" />
+    </item>
+    <item label="Reconfigure Openbox">
+      <action name="Reconfigure" />
+    </item>
+  </menu>
+</openbox_menu>

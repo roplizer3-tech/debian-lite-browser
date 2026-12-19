@@ -3,8 +3,11 @@ set -euo pipefail
 
 log() { printf '[astro-lite] %s\n' "$*"; }
 
+DESKTOP_LAYOUT_VERSION="openbox-2"
+
 # ---- Persistent layout (/data is mounted as a named CranL volume) ----
-mkdir -p /data/.config /data/.cache /data/.local /data/.icewm \
+mkdir -p /data/.config /data/.cache /data/.local \
+         /data/.config/openbox /data/.config/tint2 /data/.config/pcmanfm/astro \
          /data/Downloads /data/Desktop /data/Documents /data/Pictures /data/state \
          /data/workspace /data/.config/opencode /data/.local/state \
          /data/.mozilla/firefox/astro
@@ -23,7 +26,6 @@ link_dir() {
 link_dir /home/astro/.config   /data/.config
 link_dir /home/astro/.cache    /data/.cache
 link_dir /home/astro/.local    /data/.local
-link_dir /home/astro/.icewm    /data/.icewm
 link_dir /home/astro/Downloads /data/Downloads
 link_dir /home/astro/Desktop   /data/Desktop
 link_dir /home/astro/Documents /data/Documents
@@ -32,16 +34,44 @@ link_dir /home/astro/workspace /data/workspace
 link_dir /home/astro/.mozilla  /data/.mozilla
 ln -sfn /data/.bash_history /home/astro/.bash_history
 
-# Seed Firefox profile prefs once; browser data (bookmarks, history, cookies, logins)
-# lives in /data/.mozilla and persists across deploys.
-if [ ! -f /data/.mozilla/firefox/astro/user.js ] && [ -f /opt/astro/firefox-user.js ]; then
-    cp /opt/astro/firefox-user.js /data/.mozilla/firefox/astro/user.js
+# ---- Seed desktop layout (Openbox + tint2 + pcmanfm + shortcuts) ----
+# Applied once per layout version; afterwards user edits in /data persist.
+if [ "$(cat /data/state/desktop_layout_version 2>/dev/null || true)" != "$DESKTOP_LAYOUT_VERSION" ]; then
+    if [ -f /opt/astro/openbox/menu.xml ]; then
+        cp /opt/astro/openbox/menu.xml /data/.config/openbox/menu.xml
+    fi
+    if [ ! -f /data/.config/openbox/rc.xml ] && [ -f /etc/xdg/openbox/rc.xml ]; then
+        cp /etc/xdg/openbox/rc.xml /data/.config/openbox/rc.xml
+        # Prefer a dark Openbox titlebar theme when available
+        for theme in NightIM2 Onyx ShadeGray; do
+            if [ -d "/usr/share/themes/$theme/openbox-3" ]; then
+                sed -i "s|<name>Clearlooks</name>|<name>$theme</name>|" /data/.config/openbox/rc.xml
+                break
+            fi
+        done
+    fi
+    if [ -f /opt/astro/tint2/tint2rc ]; then
+        cp /opt/astro/tint2/tint2rc /data/.config/tint2/tint2rc
+    fi
+    cp /opt/astro/pcmanfm/astro/pcmanfm.conf /data/.config/pcmanfm/astro/pcmanfm.conf 2>/dev/null || true
+    cp /opt/astro/pcmanfm/astro/desktop-items-0.conf /data/.config/pcmanfm/astro/desktop-items-0.conf 2>/dev/null || true
+    for f in /opt/astro/desktop/*.desktop; do
+        [ -f "$f" ] || continue
+        cp "$f" "/data/Desktop/$(basename "$f")"
+        chmod +x "/data/Desktop/$(basename "$f")"
+    done
+    # Refresh Firefox defaults (new UI/perf prefs); browser data is untouched
+    if [ -f /opt/astro/firefox-user.js ]; then
+        cp /opt/astro/firefox-user.js /data/.mozilla/firefox/astro/user.js
+    fi
+    printf '%s' "$DESKTOP_LAYOUT_VERSION" > /data/state/desktop_layout_version
 fi
 
-# Seed IceWM menu once; user changes persist in /data/.icewm
-if [ ! -f /data/.icewm/menu ] && [ -f /opt/astro/icewm/menu ]; then
-    cp /opt/astro/icewm/menu /data/.icewm/menu
-fi
+# Fallback seeding if individual files are missing
+[ -f /data/.config/openbox/menu.xml ] || cp /opt/astro/openbox/menu.xml /data/.config/openbox/menu.xml 2>/dev/null || true
+[ -f /data/.config/tint2/tint2rc ] || cp /opt/astro/tint2/tint2rc /data/.config/tint2/tint2rc 2>/dev/null || true
+[ -f /data/.config/pcmanfm/astro/desktop-items-0.conf ] || cp /opt/astro/pcmanfm/astro/desktop-items-0.conf /data/.config/pcmanfm/astro/desktop-items-0.conf 2>/dev/null || true
+[ -f /data/.mozilla/firefox/astro/user.js ] || cp /opt/astro/firefox-user.js /data/.mozilla/firefox/astro/user.js 2>/dev/null || true
 if [ ! -f /data/Desktop/README.txt ]; then
     printf 'Files here persist across deploys (volume: /data).\n' > /data/Desktop/README.txt
 fi
@@ -65,9 +95,10 @@ This folder (/data/workspace) is stored on the persistent CranL volume (`/data`)
 
 ## OpenCode
 
-- Desktop menu -> **OpenCode (Terminal)** opens the TUI connected to the local server (`http://127.0.0.1:4096`).
-- Desktop menu -> **OpenCode Web** opens the browser UI (login: `opencode` + `OPENCODE_PASSWORD`).
-- CLI: `opencode --server http://127.0.0.1:4096`, `opencode run "..."`, `opencode --version`.
+- Right-click desktop (Openbox menu) -> **OpenCode Web** opens the web UI (`http://127.0.0.1:4096`; click *Use password*, enter `OPENCODE_PASSWORD`).
+- Right-click desktop -> **OpenCode (Terminal)** opens the TUI connected to the local service.
+- Right-click desktop -> **OpenCode Mobile Pair (QR)** prints a public OpenTunnel pairing link and QR code (5 minutes, one-time) to connect the OpenCode mobile app or a mobile browser.
+- CLI: `opencode`, `opencode --server http://127.0.0.1:4096`, `opencode pair --remote --yes`, `opencode --version`.
 - Model providers are read from environment variables set on the app, e.g. `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
 - Config: `/data/.config/opencode/opencode.json` (persistent). Sessions/data: `/data/.local/share/opencode` (persistent).
 MD
@@ -95,7 +126,7 @@ chmod 1777 /tmp/.X11-unix
 runuser -u astro -- env HOME=/home/astro XDG_RUNTIME_DIR=/tmp/runtime-astro \
     Xtigervnc :1 \
         -geometry "${VNC_GEOMETRY:-1280x720}" \
-        -depth "${VNC_DEPTH:-16}" \
+        -depth "${VNC_DEPTH:-24}" \
         -rfbport 5901 \
         -localhost yes \
         -SecurityTypes None \
@@ -119,14 +150,15 @@ if [ ! -S /tmp/.X11-unix/X1 ]; then
 fi
 
 # ---- RFB -> WebSocket on loopback; nginx is the public listener ----
+# --heartbeat pings clients so idle/proxied connections stay alive and dead ones drop cleanly.
 runuser -u astro -- env HOME=/home/astro \
-    websockify 127.0.0.1:6081 127.0.0.1:5901 >/tmp/websockify.log 2>&1 &
+    websockify --heartbeat=20 127.0.0.1:6081 127.0.0.1:5901 >/tmp/websockify.log 2>&1 &
 WS_PID=$!
 
 nginx -g 'daemon off;' &
 NGINX_PID=$!
 
-# ---- OpenCode server (localhost only; used by TUI + Web UI inside the desktop) ----
+# ---- OpenCode managed service (localhost; supports Web UI, TUI, pairing + mobile QR) ----
 OPENCODE_PORT="${OPENCODE_PORT:-4096}"
 OPENCODE_PW_FILE=/data/state/opencode_password
 if [ -z "${OPENCODE_PASSWORD:-}" ]; then
@@ -141,8 +173,7 @@ printf '%s' "$OPENCODE_PASSWORD" > "$OPENCODE_PW_FILE"
 chown astro:astro "$OPENCODE_PW_FILE"
 chmod 600 "$OPENCODE_PW_FILE"
 
-OC_PID=""
-if [ "${OPENCODE_SERVE:-1}" = "1" ]; then
+run_oc() {
     runuser -u astro -- env \
         HOME=/home/astro \
         XDG_RUNTIME_DIR=/tmp/runtime-astro \
@@ -156,25 +187,32 @@ if [ "${OPENCODE_SERVE:-1}" = "1" ]; then
         OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
         ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
         GEMINI_API_KEY="${GEMINI_API_KEY:-}" \
-        /usr/local/bin/opencode serve --hostname 127.0.0.1 --port "$OPENCODE_PORT" \
-        >/tmp/opencode-serve.log 2>&1 &
-    OC_PID=$!
-    for i in $(seq 1 100); do
+        "$@"
+}
+
+if [ "${OPENCODE_SERVE:-1}" = "1" ]; then
+    : > /tmp/opencode-serve.log
+    # v2.6.4 managed service: one server shared by TUI, Web UI, pairing and the mobile app
+    run_oc /usr/local/bin/opencode service set hostname 127.0.0.1 >>/tmp/opencode-serve.log 2>&1 || true
+    run_oc /usr/local/bin/opencode service set port "$OPENCODE_PORT" >>/tmp/opencode-serve.log 2>&1 || true
+    run_oc /usr/local/bin/opencode service set password "$OPENCODE_PASSWORD" >>/tmp/opencode-serve.log 2>&1 || true
+    run_oc /usr/local/bin/opencode service start >>/tmp/opencode-serve.log 2>&1 || true
+    for i in $(seq 1 120); do
         if curl -fsS -u "opencode:${OPENCODE_PASSWORD}" "http://127.0.0.1:${OPENCODE_PORT}/api/info" >/dev/null 2>&1; then
-            log "OpenCode server ready on 127.0.0.1:${OPENCODE_PORT}"
+            log "OpenCode service ready on 127.0.0.1:${OPENCODE_PORT}"
             break
         fi
-        if ! kill -0 "$OC_PID" 2>/dev/null; then
-            log "OpenCode server exited during startup (see /tmp/opencode-serve.log)"
-            break
-        fi
-        sleep 0.2
+        sleep 0.25
     done
+    if ! curl -fsS -u "opencode:${OPENCODE_PASSWORD}" "http://127.0.0.1:${OPENCODE_PORT}/api/info" >/dev/null 2>&1; then
+        log "OpenCode service did not become ready (see /tmp/opencode-serve.log)"
+    fi
 fi
 
-# ---- Lightweight desktop + Falkon + OpenCode TUI/Web shortcuts ----
+# ---- Full Openbox desktop + Firefox ESR + OpenCode shortcuts ----
 runuser -u astro -- env \
     HOME=/home/astro DISPLAY=:1 XDG_RUNTIME_DIR=/tmp/runtime-astro \
+    GTK_THEME="${GTK_THEME:-Adwaita:dark}" \
     OPENCODE_PASSWORD="$OPENCODE_PASSWORD" \
     OPENCODE_SERVER_URL="http://127.0.0.1:${OPENCODE_PORT}" \
     OPENCODE_MODEL="${OPENCODE_MODEL:-}" \
@@ -188,7 +226,7 @@ SESSION_PID=$!
 
 cleanup() {
     log "shutting down"
-    for pid in "$SESSION_PID" "$NGINX_PID" "$WS_PID" "$XVNC_PID" ${OC_PID:+"$OC_PID"}; do
+    for pid in "$SESSION_PID" "$NGINX_PID" "$WS_PID" "$XVNC_PID"; do
         kill "$pid" 2>/dev/null || true
     done
     wait 2>/dev/null || true

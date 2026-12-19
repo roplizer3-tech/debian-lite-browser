@@ -11,6 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     XDG_RUNTIME_DIR=/tmp/runtime-astro \
     LIBGL_ALWAYS_SOFTWARE=1 \
     MOZ_CRASHREPORTER_DISABLE=1 \
+    GTK_THEME=Adwaita:dark \
     AUTOSTART_BROWSER=1 \
     VNC_GEOMETRY=1280x720 \
     VNC_DEPTH=24 \
@@ -31,14 +32,15 @@ RUN printf '%s\n' \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tini ca-certificates openssl curl \
     tigervnc-standalone-server tigervnc-common tigervnc-tools \
-    x11-xkb-utils x11-xserver-utils xauth xclip \
+    x11-xkb-utils x11-xserver-utils xauth xclip xkb-data \
     libxcb-cursor0 libxkbcommon-x11-0 libgl1 libegl1 \
     dbus dbus-x11 \
     novnc python3-websockify python3 \
     nginx-light \
-    icewm xterm pcmanfm feh \
+    openbox tint2 pcmanfm feh xterm lxterminal rofi \
+    adwaita-icon-theme autocutsel \
     firefox-esr \
-    fonts-dejavu-core fonts-noto-core \
+    fonts-dejavu-core fonts-noto-core fonts-dejavu-mono \
     locales \
     procps iproute2 \
     git ripgrep less nano unzip openssh-client wmctrl \
@@ -47,7 +49,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# OpenCode CLI (pinned static Linux x64 binary)
+# OpenCode CLI (pinned static Linux x64 binary; v2.6.4 supports OpenCode Web on
+# mobile browsers and pairing/QR + OpenTunnel remote access to mobile apps)
 RUN curl -fsSL "https://github.com/sst/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz" \
         -o /tmp/opencode.tar.gz \
     && tar -xzf /tmp/opencode.tar.gz -C /usr/local/bin opencode \
@@ -71,17 +74,21 @@ RUN useradd -m -u 1000 -s /bin/bash astro \
     && git config --system user.email "astro@localhost"
 
 COPY config/nginx.conf /etc/nginx/nginx.conf
-COPY config/icewm/ /opt/astro/icewm/
+COPY config/openbox/ /opt/astro/openbox/
+COPY config/tint2/ /opt/astro/tint2/
+COPY config/pcmanfm/ /opt/astro/pcmanfm/
+COPY config/desktop/ /opt/astro/desktop/
 COPY config/firefox/user.js /opt/astro/firefox-user.js
 COPY web/start.html /opt/astro/start.html
 COPY web/wallpaper.png /opt/astro/wallpaper.png
 COPY scripts/ /opt/astro/
-RUN chmod +x /opt/astro/entrypoint.sh /opt/astro/session.sh /opt/astro/start-browser.sh /opt/astro/opencode-tui.sh
+RUN chmod +x /opt/astro/entrypoint.sh /opt/astro/session.sh /opt/astro/start-browser.sh \
+        /opt/astro/opencode-tui.sh /opt/astro/opencode-pair.sh /opt/astro/desktop/*.desktop
 
 EXPOSE 6080
 VOLUME ["/data"]
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD curl -fsS http://127.0.0.1:6080/healthz || exit 1
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/opt/astro/entrypoint.sh"]

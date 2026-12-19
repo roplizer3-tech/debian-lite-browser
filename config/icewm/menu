@@ -1,7 +1,0 @@
-prog "OpenCode (Terminal)" xterm xterm -e /opt/astro/opencode-tui.sh
-prog "OpenCode Web" firefox firefox-esr http://127.0.0.1:4096
-prog "Firefox" firefox firefox-esr
-prog "Terminal" xterm xterm
-prog "Files" pcmanfm pcmanfm
-separator
-restart "Restart IceWM" restart icewm

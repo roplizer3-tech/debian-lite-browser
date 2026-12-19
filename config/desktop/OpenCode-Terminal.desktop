@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OpenCode Terminal
+Comment=OpenCode AI coding agent (TUI)
+Exec=lxterminal -e /opt/astro/opencode-tui.sh
+Icon=utilities-terminal
+Terminal=false

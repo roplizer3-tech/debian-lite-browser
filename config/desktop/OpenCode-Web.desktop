@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OpenCode Web
+Comment=OpenCode AI coding agent (web UI)
+Exec=firefox-esr http://127.0.0.1:4096
+Icon=applications-internet
+Terminal=false

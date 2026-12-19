@@ -1,0 +1,57 @@
+# Openbox-friendly tint2 panel (bottom, dark, full width)
+# Background definitions
+rounded = 0
+border_width = 0
+background_color = #0f172a 94
+border_color = #1e293b 100
+
+# Panel
+panel_monitor = all
+panel_position = bottom center horizontal
+panel_size = 100% 34
+panel_margin = 0 0
+panel_padding = 6 0 6 0
+panel_dock = 0
+wm_menu = 1
+panel_layer = top
+panel_background_id = 1
+panel_border_width = 0
+
+# Taskbar
+taskbar_mode = single_desktop
+taskbar_padding = 2 0 2
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+taskbar_name = 0
+
+# Tasks
+task_icon = 1
+task_text = 1
+task_centered = 1
+task_maximum_size = 240 30
+task_padding = 6 2
+task_font = DejaVu Sans 9
+task_font_color = #e2e8f0 100
+task_active_font_color = #ffffff 100
+task_background_id = 0
+task_active_background_id = 0
+task_icon_asb = 100 0 0
+task_active_icon_asb = 100 0 0
+
+# Systray
+systray_padding = 4 2 4
+systray_background_id = 0
+systray_sort = ascending
+systray_icon_size = 18
+systray_icon_asb = 100 0 0
+
+# Clock
+time1_format = %H:%M
+time1_font = DejaVu Sans Bold 10
+clock_font_color = #e2e8f0 100
+clock_padding = 6 2
+clock_background_id = 0
+clock_tooltip = %A %d %B %Y
+time2_format = %a %d %b
+time2_font = DejaVu Sans 8
+time2_font_color = #94a3b8 100

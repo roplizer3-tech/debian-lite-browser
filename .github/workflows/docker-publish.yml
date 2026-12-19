@@ -70,7 +70,18 @@ jobs:
             test -L /home/astro/.mozilla
             test "$(readlink -f /home/astro/.mozilla)" = "/data/.mozilla"
             test -f /data/.mozilla/firefox/astro/user.js
+            test -f /data/.config/openbox/menu.xml
+            test -f /data/.config/tint2/tint2rc
+            test -f /data/.config/pcmanfm/astro/desktop-items-0.conf
+            test -x /data/Desktop/OpenCode-Mobile-Pair.desktop
+            test -x /opt/astro/opencode-pair.sh
             command -v firefox-esr >/dev/null
+            command -v openbox >/dev/null
+            command -v tint2 >/dev/null
+            command -v pcmanfm >/dev/null
+            command -v lxterminal >/dev/null
+            command -v setxkbmap >/dev/null
+            command -v autocutsel >/dev/null
             command -v websockify >/dev/null
             command -v git >/dev/null
             command -v rg >/dev/null
@@ -81,7 +92,9 @@ jobs:
             test -f /data/workspace/README.md
             pgrep -f Xtigervnc >/dev/null
             pgrep -f websockify >/dev/null
-            pgrep -f icewm >/dev/null
+            pgrep -f openbox >/dev/null
+            pgrep -f tint2 >/dev/null
+            pgrep -f pcmanfm >/dev/null
             pgrep -f "nginx: master" >/dev/null
             pgrep -f "opencode serve" >/dev/null
             for i in $(seq 1 40); do pgrep -f firefox-esr >/dev/null && break; sleep 0.5; done

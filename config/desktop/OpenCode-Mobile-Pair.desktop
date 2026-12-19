@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OpenCode Mobile Pair
+Comment=Show pairing link + QR code for mobile / remote OpenCode
+Exec=xterm -fa DejaVuSansMono -fs 10 -geometry 100x36 -e /opt/astro/opencode-pair.sh
+Icon=network-transmit-receive
+Terminal=false

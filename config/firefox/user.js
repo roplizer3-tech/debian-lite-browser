@@ -15,3 +15,9 @@ user_pref("browser.fullscreen.autohide", false);
 user_pref("browser.download.folderList", 2);
 user_pref("browser.download.dir", "/home/astro/Downloads");
 user_pref("browser.download.useDownloadDir", true);
+// Lower CPU/GPU load under VNC software rendering -> smoother noVNC stream
+user_pref("toolkit.cosmeticAnimations.enabled", false);
+user_pref("general.smoothScroll", false);
+user_pref("media.hardware-video-decoding.enabled", false);
+user_pref("gfx.webrender.software", true);
+user_pref("browser.tabs.unloadOnLowMemory", true);
