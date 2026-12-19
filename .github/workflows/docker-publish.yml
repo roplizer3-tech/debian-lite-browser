@@ -40,6 +40,7 @@ jobs:
           IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER}/debian-lite-browser:latest"
           docker run -d --name astro-ci --memory=512m --cpus=1 \
             -e VNC_USER=admin -e VNC_PW=citestpass \
+            -e OPENCODE_PASSWORD=citestpass \
             -p 6080:6080 "$IMG"
           trap 'docker logs astro-ci || true; docker rm -f astro-ci || true' EXIT
           for i in $(seq 1 60); do
@@ -47,24 +48,41 @@ jobs:
             sleep 1
             if [ "$i" = 60 ]; then echo "healthz timeout"; docker logs astro-ci; exit 1; fi
           done
+          for i in $(seq 1 60); do
+            if docker exec astro-ci curl -fsS -u opencode:citestpass http://127.0.0.1:4096/api/info >/dev/null 2>&1; then break; fi
+            sleep 1
+            if [ "$i" = 60 ]; then echo "opencode serve timeout"; docker logs astro-ci; docker exec astro-ci cat /tmp/opencode-serve.log || true; exit 1; fi
+          done
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6080/vnc.html)
           test "$code" = "401"
           code=$(curl -s -o /dev/null -w '%{http_code}' -u admin:citestpass http://127.0.0.1:6080/vnc.html)
           test "$code" = "200"
           sleep 3
+          docker stats --no-stream astro-ci || true
           docker exec astro-ci bash -lc '
             set -e
             test -L /home/astro/.config
             test "$(readlink -f /home/astro/.config)" = "/data/.config"
             test -L /home/astro/Downloads
             test "$(readlink -f /home/astro/Downloads)" = "/data/Downloads"
+            test -L /home/astro/workspace
+            test "$(readlink -f /home/astro/workspace)" = "/data/workspace"
             test -x /usr/bin/falkon
             command -v websockify >/dev/null
+            command -v git >/dev/null
+            command -v rg >/dev/null
+            opencode --version
+            test -x /usr/local/bin/opencode
+            test -f /data/.config/opencode/opencode.json
+            test -f /data/workspace/README.md
             pgrep -f Xtigervnc >/dev/null
             pgrep -f websockify >/dev/null
             pgrep -f icewm >/dev/null
             pgrep -f "nginx: master" >/dev/null
+            pgrep -f "opencode serve" >/dev/null
             ls /usr/share/novnc/vnc.html >/dev/null
+            test "$(curl -s -o /dev/null -w "%{http_code}" -u opencode:citestpass http://127.0.0.1:4096/api/info)" = "200"
+            test "$(curl -s -o /dev/null -w "%{http_code}" -u opencode:citestpass http://127.0.0.1:4096/)" = "200"
           '
           docker exec astro-ci bash -lc 'echo persist_ok > /data/state/ci.txt'
           docker exec astro-ci bash -lc 'test "$(cat /data/state/ci.txt)" = "persist_ok"'

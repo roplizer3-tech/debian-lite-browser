@@ -1,50 +1,90 @@
-# Astro Debian Lite — Remote Browser Desktop
+# Astro Debian Lite — Remote Browser Desktop + OpenCode
 
 Ultra-lightweight **Debian 13 (trixie)** cloud desktop for CranL apps:
 
 - **Desktop:** IceWM (tiny window manager, low RAM)
 - **Browser:** Falkon (Qt WebEngine / Chromium engine, persistent profile)
 - **Remote access:** TigerVNC + noVNC behind nginx with HTTP Basic Auth
+- **OpenCode:** v2.6.4 CLI preinstalled (`/usr/local/bin/opencode`) with a local server (`opencode serve` on `127.0.0.1:4096`, password auth) and desktop shortcuts for **OpenCode (Terminal)** and **OpenCode Web**
+- **Dev tools:** `git`, `ripgrep`, `curl`, `less`, `nano`, `openssh-client`, Python 3
 - **Startup:** `tini` + shell entrypoint (no systemd bloat, no Docker-in-Docker)
-- **Persistence:** whole home/config/downloads/browser profile stored on the `/data` volume (`create_docker_app volumes: ["/data"]`)
+- **Persistence:** whole `/data` volume keeps home config, browser profile, workspace and OpenCode config/sessions (`create_docker_app volumes: ["/data"]` or a named CranL volume)
 
 ## Defaults
 
 - Resolution: `1280x720`, 16-bit color (`VNC_GEOMETRY`, `VNC_DEPTH`)
-- Port: `6080` (public noVNC), internal RFB `127.0.0.1:5901`, WebSocket `127.0.0.1:6081`
+- Port: `6080` (public noVNC), internal RFB `127.0.0.1:5901`, WebSocket `127.0.0.1:6081`, OpenCode `127.0.0.1:4096`
 - User inside container: `astro` (uid 1000)
 - Health check: `GET /healthz` (no auth) -> `200 ok`
+- OpenCode version pinned by `ARG OPENCODE_VERSION=2.6.4`
 
 ## Environment
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VNC_USER` | `admin` | Basic Auth username |
+| `VNC_USER` | `admin` | Basic Auth username for noVNC |
 | `VNC_PW` | generated & logged if unset | Basic Auth password (set this on CranL) |
 | `VNC_GEOMETRY` | `1280x720` | Desktop resolution |
 | `VNC_DEPTH` | `16` | VNC color depth (16 = faster) |
 | `AUTOSTART_BROWSER` | `1` | Launch Falkon on session start |
+| `OPENCODE_SERVE` | `1` | Start `opencode serve` on localhost at boot |
+| `OPENCODE_PORT` | `4096` | OpenCode server port (loopback only) |
+| `OPENCODE_PASSWORD` | generated & stored in `/data/state/opencode_password` | OpenCode server password (user is always `opencode`) |
+| `OPENCODE_MODEL` | unset | Optional default model (`provider/model`) passed to OpenCode |
+| `OPENROUTER_API_KEY` | unset | OpenRouter provider key (auto-detected by OpenCode) |
+| `OPENAI_API_KEY` | unset | OpenAI provider key |
+| `ANTHROPIC_API_KEY` | unset | Anthropic provider key |
+| `GEMINI_API_KEY` | unset | Google Gemini provider key |
 | `TZ` | `Africa/Cairo` | Timezone |
+
+## OpenCode
+
+### Access
+
+- **Web UI:** inside Falkon open <http://127.0.0.1:4096> (or the "OpenCode Web" desktop menu entry / start-page card). Log in with username `opencode` and password `OPENCODE_PASSWORD`.
+- **Terminal UI:** open the IceWM menu → **OpenCode (Terminal)** (runs `/opt/astro/opencode-tui.sh`, which connects to the running local server), or open xterm and run `opencode --server http://127.0.0.1:4096`.
+- **Automation:** `opencode run "Explain this project"` inside `/home/astro/workspace`.
+- **API check:** `curl -u opencode:$OPENCODE_PASSWORD http://127.0.0.1:4096/api/info`.
+
+### Model provider
+
+OpenCode auto-detects provider API keys from the container environment. Set one or more on the CranL app
+(e.g. `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) and restart the app.
+Optionally set `OPENCODE_MODEL` to pick a default model. You can also run `opencode auth login` inside the
+desktop terminal; credentials are stored under `/data/.config/opencode`.
+
+### Configuration
+
+Global config is seeded once at `/data/.config/opencode/opencode.json` (persistent, survives deploys):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "update": "disable",
+  "formatter": true
+}
+```
+
+OpenCode data (database, sessions, logs) lives under `/data/.local/share/opencode` and state under
+`/data/.local/state` — both on the persistent volume.
 
 ## Persistent paths
 
 `/data` is mounted as the CranL persistent volume and symlinked at boot:
 
-- `/home/astro/.config` → `/data/.config` (Falkon profile, bookmarks, history, passwords)
+- `/home/astro/.config` → `/data/.config` (Falkon profile, OpenCode config, app configs)
 - `/home/astro/.cache` → `/data/.cache`
-- `/home/astro/.local` → `/data/.local` (local storage, cookies)
+- `/home/astro/.local` → `/data/.local` (local storage, cookies, OpenCode data & state)
 - `/home/astro/.icewm` → `/data/.icewm`
+- `/home/astro/workspace` → `/data/workspace` (projects, persistent)
 - `/home/astro/Downloads` → `/data/Downloads`
 - `/home/astro/Desktop` → `/data/Desktop`
 - `/home/astro/Documents` → `/data/Documents`
 - `/home/astro/Pictures` → `/data/Pictures`
-- `/data/state` for misc persistent data
-
-## Access
-
-Open `https://<app>.cranl.net/` and log in with `VNC_USER` / `VNC_PW`;
-noVNC auto-connects (`autoconnect=1&resize=scale&reconnect=1`).
+- `/home/astro/.bash_history` → `/data/.bash_history`
+- `/data/state` for misc persistent data (including `opencode_password` if generated)
 
 ## Image
 
-GitHub Actions builds and pushes `ghcr.io/roplizer3-tech/debian-lite-browser:latest`.
+GitHub Actions (`.github/workflows/docker-publish.yml`) builds, smoke-tests and pushes
+`ghcr.io/roplizer3-tech/debian-lite-browser:latest` on every push to `main`.
