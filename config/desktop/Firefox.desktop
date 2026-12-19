@@ -3,6 +3,6 @@ Type=Application
 Name=Firefox
 Comment=Browse the web
 Exec=firefox-esr
-Icon=/usr/share/icons/hicolor/128x128/apps/firefox-esr.png
+Icon=firefox-esr
 Terminal=false
 Categories=Network;WebBrowser;

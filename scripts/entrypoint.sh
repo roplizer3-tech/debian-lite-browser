@@ -3,7 +3,7 @@ set -euo pipefail
 
 log() { printf '[astro-lite] %s\n' "$*"; }
 
-DESKTOP_LAYOUT_VERSION="openbox-3"
+DESKTOP_LAYOUT_VERSION="openbox-4"
 
 # ---- Persistent layout (/data is mounted as a named CranL volume) ----
 mkdir -p /data/.config /data/.cache /data/.local \
@@ -154,9 +154,15 @@ fi
 
 # ---- RFB -> WebSocket on loopback; nginx is the public listener ----
 # --heartbeat pings clients so idle/proxied connections stay alive and dead ones drop cleanly.
-runuser -u astro -- env HOME=/home/astro \
-    websockify --heartbeat=20 127.0.0.1:6081 127.0.0.1:5901 >/tmp/websockify.log 2>&1 &
-WS_PID=$!
+# The supervisor restarts websockify automatically (noVNC reconnects) without restarting the desktop.
+(
+    while true; do
+        runuser -u astro -- env HOME=/home/astro \
+            websockify --heartbeat=20 127.0.0.1:6081 127.0.0.1:5901 >>/tmp/websockify.log 2>&1
+        sleep 1
+    done
+) &
+WS_SUP_PID=$!
 
 nginx -g 'daemon off;' &
 NGINX_PID=$!
@@ -229,13 +235,14 @@ SESSION_PID=$!
 
 cleanup() {
     log "shutting down"
-    for pid in "$SESSION_PID" "$NGINX_PID" "$WS_PID" "$XVNC_PID"; do
+    for pid in "$SESSION_PID" "$NGINX_PID" "$WS_SUP_PID" "$XVNC_PID"; do
         kill "$pid" 2>/dev/null || true
     done
+    pkill -f websockify 2>/dev/null || true
     wait 2>/dev/null || true
 }
 trap cleanup EXIT TERM INT
 
 log "ready: noVNC on :6080 (X display :1, ${VNC_GEOMETRY:-1280x720})"
-wait -n "$XVNC_PID" "$WS_PID" "$NGINX_PID" "$SESSION_PID" || true
+wait -n "$XVNC_PID" "$NGINX_PID" "$SESSION_PID" || true
 log "a core process exited - stopping container"
