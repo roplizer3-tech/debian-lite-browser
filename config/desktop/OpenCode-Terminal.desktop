@@ -3,5 +3,5 @@ Type=Application
 Name=OpenCode Terminal
 Comment=OpenCode AI coding agent (TUI)
 Exec=lxterminal -e /opt/astro/opencode-tui.sh
-Icon=utilities-terminal
+Icon=/usr/share/icons/Adwaita/symbolic/legacy/utilities-terminal-symbolic.svg
 Terminal=false

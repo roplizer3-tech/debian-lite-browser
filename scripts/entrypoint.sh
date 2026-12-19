@@ -3,12 +3,12 @@ set -euo pipefail
 
 log() { printf '[astro-lite] %s\n' "$*"; }
 
-DESKTOP_LAYOUT_VERSION="openbox-2"
+DESKTOP_LAYOUT_VERSION="openbox-3"
 
 # ---- Persistent layout (/data is mounted as a named CranL volume) ----
 mkdir -p /data/.config /data/.cache /data/.local \
          /data/.config/openbox /data/.config/tint2 /data/.config/pcmanfm/astro \
-         /data/Downloads /data/Desktop /data/Documents /data/Pictures /data/state \
+         /data/Downloads /data/Desktop /data/Documents /data/Pictures /data/Templates /data/state \
          /data/workspace /data/.config/opencode /data/.local/state \
          /data/.mozilla/firefox/astro
 touch /data/.bash_history
@@ -30,6 +30,7 @@ link_dir /home/astro/Downloads /data/Downloads
 link_dir /home/astro/Desktop   /data/Desktop
 link_dir /home/astro/Documents /data/Documents
 link_dir /home/astro/Pictures  /data/Pictures
+link_dir /home/astro/Templates /data/Templates
 link_dir /home/astro/workspace /data/workspace
 link_dir /home/astro/.mozilla  /data/.mozilla
 ln -sfn /data/.bash_history /home/astro/.bash_history
@@ -40,8 +41,10 @@ if [ "$(cat /data/state/desktop_layout_version 2>/dev/null || true)" != "$DESKTO
     if [ -f /opt/astro/openbox/menu.xml ]; then
         cp /opt/astro/openbox/menu.xml /data/.config/openbox/menu.xml
     fi
-    if [ ! -f /data/.config/openbox/rc.xml ] && [ -f /etc/xdg/openbox/rc.xml ]; then
+    if [ -f /etc/xdg/openbox/rc.xml ]; then
         cp /etc/xdg/openbox/rc.xml /data/.config/openbox/rc.xml
+        # Use our seeded menu.xml only (no Debian debian-menu.xml warning)
+        sed -i '\|/var/lib/openbox/debian-menu.xml|d' /data/.config/openbox/rc.xml
         # Prefer a dark Openbox titlebar theme when available
         for theme in NightIM2 Onyx ShadeGray; do
             if [ -d "/usr/share/themes/$theme/openbox-3" ]; then

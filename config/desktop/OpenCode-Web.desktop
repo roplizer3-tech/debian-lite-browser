@@ -3,5 +3,5 @@ Type=Application
 Name=OpenCode Web
 Comment=OpenCode AI coding agent (web UI)
 Exec=firefox-esr http://127.0.0.1:4096
-Icon=applications-internet
+Icon=/usr/share/icons/Adwaita/symbolic/legacy/web-browser-symbolic.svg
 Terminal=false

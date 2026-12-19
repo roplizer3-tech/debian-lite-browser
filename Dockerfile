@@ -83,7 +83,8 @@ COPY web/start.html /opt/astro/start.html
 COPY web/wallpaper.png /opt/astro/wallpaper.png
 COPY scripts/ /opt/astro/
 RUN chmod +x /opt/astro/entrypoint.sh /opt/astro/session.sh /opt/astro/start-browser.sh \
-        /opt/astro/opencode-tui.sh /opt/astro/opencode-pair.sh /opt/astro/desktop/*.desktop
+        /opt/astro/opencode-tui.sh /opt/astro/opencode-pair.sh /opt/astro/desktop/*.desktop \
+    && cp /opt/astro/desktop/*.desktop /usr/share/applications/
 
 EXPOSE 6080
 VOLUME ["/data"]

@@ -8,14 +8,13 @@ border_color = #1e293b 100
 # Panel
 panel_monitor = all
 panel_position = bottom center horizontal
-panel_size = 100% 34
+panel_size = 100% 36
 panel_margin = 0 0
 panel_padding = 6 0 6 0
 panel_dock = 0
 wm_menu = 1
 panel_layer = top
 panel_background_id = 1
-panel_border_width = 0
 
 # Taskbar
 taskbar_mode = single_desktop
@@ -28,7 +27,7 @@ taskbar_name = 0
 task_icon = 1
 task_text = 1
 task_centered = 1
-task_maximum_size = 240 30
+task_maximum_size = 220 30
 task_padding = 6 2
 task_font = DejaVu Sans 9
 task_font_color = #e2e8f0 100
@@ -37,6 +36,21 @@ task_background_id = 0
 task_active_background_id = 0
 task_icon_asb = 100 0 0
 task_active_icon_asb = 100 0 0
+
+# Launcher (always-visible shortcuts, even while Firefox is maximized)
+launcher_padding = 2 4 2
+launcher_background_id = 0
+launcher_icon_background_id = 0
+launcher_icon_size = 24
+launcher_icon_asb = 100 0 0
+launcher_icon_theme = Adwaita
+launcher_icon_theme_override = 0
+launcher_tooltip = 1
+launcher_item_app = Firefox.desktop
+launcher_item_app = OpenCode-Web.desktop
+launcher_item_app = OpenCode-Terminal.desktop
+launcher_item_app = OpenCode-Mobile-Pair.desktop
+launcher_item_app = Files.desktop
 
 # Systray
 systray_padding = 4 2 4
